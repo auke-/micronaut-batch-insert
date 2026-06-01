@@ -16,10 +16,12 @@ import java.util.stream.IntStream;
 @Controller("/my-entities")
 public class MyEntityController {
 
-  protected final MyEntityRepository myEntityRepository;
+  final MariaDBRepository mariaDBRepository;
+  final MySQLRepository mySQLRepository;
 
-  public MyEntityController(MyEntityRepository myEntityRepository) {
-    this.myEntityRepository = myEntityRepository;
+  public MyEntityController(MariaDBRepository mariaDBRepository, MySQLRepository mySQLRepository) {
+    this.mariaDBRepository = mariaDBRepository;
+    this.mySQLRepository = mySQLRepository;
   }
 
   @Post("/insert-bulk/{count}")
@@ -28,19 +30,31 @@ public class MyEntityController {
       List<MyEntity> myEntities =
           IntStream.range(0, count).mapToObj(i -> new MyEntity(0L, "name-" + i)).toList();
 
-      myEntityRepository.insertAll(myEntities);
+      mariaDBRepository.insertAll(myEntities);
     } catch (DataAccessException e) {
       throw new HttpStatusException(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
     }
   }
 
-  @Post("/save-bulk/{count}")
-  public List<MyEntity> saveBulk(@PathVariable int count) {
+  @Post("/save-bulk-mariadb/{count}")
+  public List<MyEntity> saveBulkMariaDB(@PathVariable int count) {
     try {
       List<MyEntity> myEntities =
           IntStream.range(0, count).mapToObj(i -> new MyEntity(0L, "name-" + i)).toList();
 
-      return myEntityRepository.saveAll(myEntities);
+      return mariaDBRepository.saveAll(myEntities);
+    } catch (DataAccessException e) {
+      throw new HttpStatusException(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
+    }
+  }
+
+  @Post("/save-bulk-mysql/{count}")
+  public List<MyEntity> saveBulkMySQL(@PathVariable int count) {
+    try {
+      List<MyEntity> myEntities =
+          IntStream.range(0, count).mapToObj(i -> new MyEntity(0L, "name-" + i)).toList();
+
+      return mySQLRepository.saveAll(myEntities);
     } catch (DataAccessException e) {
       throw new HttpStatusException(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
     }

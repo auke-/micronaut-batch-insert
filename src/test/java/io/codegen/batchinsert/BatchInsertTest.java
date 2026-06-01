@@ -26,21 +26,43 @@ class BatchInsertTest {
   @Client("/")
   HttpClient client;
 
-  @Inject MyEntityRepository repository;
+  @Inject MariaDBRepository mariaDBRepository;
+  @Inject MySQLRepository mySQLRepository;
 
+  @Inject
   @AfterEach
-  public void tearDown() {
-    repository.deleteAll();
+  void tearDown() {
+    mariaDBRepository.deleteAll();
+    mySQLRepository.deleteAll();
   }
 
   @Test
-  void testSaveOneByOne() {
+  void testSaveOneByOneMariaDB() {
+    testSaveOneByOne("mariadb");
+  }
+
+  @Test
+  void testSaveOneByOneMySQL() {
+    testSaveOneByOne("mysql");
+  }
+
+  @Test
+  void testSaveBulkMariaDB() {
+    testSaveBulk("mariadb");
+  }
+
+  @Test
+  void testSaveBulkMySQL() {
+    testSaveBulk("mysql");
+  }
+
+  private void testSaveOneByOne(String db) {
     // Disable batch inserts.
     // (manually altered AbstractSqlRepositoryOperations which is used by
     // DefaultJdbcRepositoryOperations in order to influence the batch insertion behavior).
     AbstractSqlRepositoryOperations.ALLOW_BATCH_INSERT.set(false);
 
-    double numberOfLogbackEvents = saveBulkAndGetNumberOfLogbackEvents(NUMBER_OF_ENTITIES);
+    double numberOfLogbackEvents = saveBulkAndGetNumberOfLogbackEvents(db, NUMBER_OF_ENTITIES);
 
     // Each insert yields 2 log event (io.micronaut.data.query - Binding parameter ... and
     // io.micronaut.data.query - Executing SQL query ...) so 100 entries give us 200 log events
@@ -48,17 +70,19 @@ class BatchInsertTest {
     assertTrue(
         numberOfLogbackEvents >= (NUMBER_OF_ENTITIES * 2)
             && numberOfLogbackEvents <= ((NUMBER_OF_ENTITIES * 2) + 10),
-        "Expected around " + (NUMBER_OF_ENTITIES * 2) + " logback events to be created");
+        "Expected around "
+            + (NUMBER_OF_ENTITIES * 2)
+            + " logback events to be created for db "
+            + db);
   }
 
-  @Test
-  void testSaveBulk() {
+  private void testSaveBulk(String db) {
     // Enable batch inserts.
     // (manually altered AbstractSqlRepositoryOperations which is used by
     // DefaultJdbcRepositoryOperations in order to influence the batch insertion behavior).
     AbstractSqlRepositoryOperations.ALLOW_BATCH_INSERT.set(true);
 
-    double numberOfLogbackEvents = saveBulkAndGetNumberOfLogbackEvents(NUMBER_OF_ENTITIES);
+    double numberOfLogbackEvents = saveBulkAndGetNumberOfLogbackEvents(db, NUMBER_OF_ENTITIES);
 
     // Each insert yields 1 log event (io.micronaut.data.query - Binding parameter ...),
     // plus one event for the query (io.micronaut.data.query - Executing SQL query ...)
@@ -66,13 +90,16 @@ class BatchInsertTest {
     assertTrue(
         numberOfLogbackEvents >= (NUMBER_OF_ENTITIES + 1)
             && numberOfLogbackEvents <= (NUMBER_OF_ENTITIES + 10),
-        "Expected around " + (NUMBER_OF_ENTITIES + 1) + " logback events to be created");
+        "Expected around "
+            + (NUMBER_OF_ENTITIES + 1)
+            + " logback events to be created for db "
+            + db);
   }
 
-  private double saveBulkAndGetNumberOfLogbackEvents(int count) {
+  private double saveBulkAndGetNumberOfLogbackEvents(String db, int count) {
     double initialLogbackEventCount = getLogbackEventCount();
 
-    HttpRequest<?> request = HttpRequest.POST("/my-entities/save-bulk/" + count, "{}}");
+    HttpRequest<?> request = HttpRequest.POST("/my-entities/save-bulk-" + db + "/" + count, "{}}");
 
     List<MyEntity> response =
         client.toBlocking().retrieve(request, Argument.listOf(MyEntity.class));

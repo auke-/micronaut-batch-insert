@@ -6,5 +6,5 @@ See [AbstractSqlRepositoryOperations.java#L599-L601](src/main/java/io/micronaut/
 and [AbstractSqlRepositoryOperations.java#L611-L615](src/main/java/io/micronaut/data/runtime/operations/internal/sql/AbstractSqlRepositoryOperations.java#L611-L615)
 for the manual changes in order to influence the batch insert behavior for this reproducer.
 
-See [BatchInsertTest](src/test/java/io/codegen/batchinsert/BatchInsertTest.java#L37-L70)
-for the tests.
+See [BatchInsertTest](src/test/java/io/codegen/batchinsert/BatchInsertTest.java#L39-L57)
+for the tests which verifies the behavior in both MariaDB 10 and MySQL 8.
